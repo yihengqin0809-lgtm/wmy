@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>mingyang1230-HappyBirthday</title>
+    <style>
+        /* ==================== 全局配色 ==================== */
+        :root {
+            --bg-color: #F9F7F5;       /* 极浅的暖灰 */
+            --text-main: #696969;      /* 炭灰色 */
+            --accent-gold: #D3C3B0;    /* 奶茶金 */
+            --accent-pink: #DAB9BC;    /* 脏粉色 */
+            --accent-blue: #A7B6BA;    /* 灰蓝 */
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: "Songti SC", "Noto Serif SC", serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* 隐藏主页面，等待开场 */
+        #main-app { display: none; opacity: 0; transition: opacity 1s ease; }
+
+        /* ==================== 音乐控件样式 (新增) ==================== */
+        .music-btn {
+            position: fixed; top: 20px; right: 20px; width: 35px; height: 35px;
+            z-index: 5000; cursor: pointer; opacity: 0.8;
+            /* 唱片旋转动画 */
+            animation: diskRotate 4s linear infinite;
+            /* 适配莫兰迪色的图标滤镜 */
+            filter: sepia(0.5) hue-rotate(-20deg);
+            display: none; /* 开场前隐藏 */
+        }
+        .music-btn.paused {
+            animation-play-state: paused;
+            opacity: 0.4;
+        }
+        @keyframes diskRotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+        /* ==================== 1. 信封开场 ==================== */
+        #opener {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100vh;
+            display: flex; justify-content: center; align-items: center;
+            background-color: var(--bg-color);
+            z-index: 1000; flex-direction: column;
+        }
+
+        canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1001; }
+
+        .envelope-box {
+            position: relative; cursor: pointer; transform: scale(0.9);
+            transition: transform 0.3s;
+        }
+        .envelope-box:active { transform: scale(0.85); }
+
+        .envelope {
+            width: 320px; height: 210px; background-color: var(--accent-gold);
+            position: relative; box-shadow: 0 15px 40px rgba(0,0,0,0.1);
+        }
+        
+        .flap {
+            position: absolute; top: 0; left: 0; width: 0; height: 0;
+            border-style: solid; border-width: 105px 160px 0 160px;
+            border-color: #C5B09A transparent transparent transparent;
+            z-index: 5; transform-origin: top; transition: transform 0.6s ease;
+        }
+        
+        .envelope:before {
+            content: ''; position: absolute; bottom: 0; left: 0; width: 0; height: 0;
+            border-style: solid; border-width: 105px 0 105px 160px;
+            border-color: transparent transparent transparent #E6D8C8; z-index: 4;
+        }
+        .envelope:after {
+            content: ''; position: absolute; bottom: 0; right: 0; width: 0; height: 0;
+            border-style: solid; border-width: 0 0 210px 320px;
+            border-color: transparent transparent #DDD0C0 transparent; z-index: 3;
+        }
+        
+        .letter {
+            position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
+            width: 280px; height: 180px; background: #fff; z-index: 2;
+            display: flex; justify-content: center; align-items: center;
+            text-align: center; padding: 20px;
+            box-shadow: 0 -2px 5px rgba(0,0,0,0.05);
+            transition: bottom 0.6s ease 0.4s;
+        }
+        
+        .letter p {
+            font-size: 1.2rem; color: var(--text-main); font-weight: bold;
+            letter-spacing: 1px; line-height: 1.6;
+            writing-mode: horizontal-tb; 
+        }
+
+        .click-tip {
+            margin-top: 60px; font-size: 0.8rem; color: var(--accent-blue);
+            letter-spacing: 3px; animation: breathe 2s infinite;
+        }
+
+        .open .flap { transform: rotateX(180deg); z-index: 1; }
+        .open .letter { bottom: 120px; z-index: 6; }
+        @keyframes breathe { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
+
+        /* ==================== 2. 主页面结构 ==================== */
+        .container { max-width: 600px; margin: 0 auto; padding-bottom: 50px; }
+
+        header { text-align: center; padding: 40px 0 20px; }
+        .main-title {
+            font-size: 1rem; letter-spacing: 4px; color: var(--accent-blue);
+            font-family: sans-serif; font-weight: normal; 
+            border-bottom: 1px solid var(--accent-blue);
+            display: inline-block; padding-bottom: 5px;
+        }
+
+        /* 2.1 心形照片墙 */
+        #heart-wall-container {
+            position: relative;
+            width: 100%;
+            height: 380px; 
+            margin: 20px 0;
+            overflow: hidden; 
+        }
+
+        .center-text {
+            position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center; z-index: 10;
+            pointer-events: none;
+        }
+        .center-text h2 {
+            font-size: 1.5rem; color: var(--accent-pink); margin-bottom: 5px;
+        }
+        .center-text span { font-size: 0.8rem; color: #aaa; letter-spacing: 2px;}
+
+        .heart-photo {
+            position: absolute;
+            width: 60px; height: 60px;
+            border-radius: 50%;
+            border: 2px solid #fff;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            object-fit: cover;
+            transition: transform 0.3s;
+            z-index: 5;
+            cursor: pointer;
+        }
+        .heart-photo:active { transform: scale(0.9); }
+
+        /* 2.2 拼图游戏区 */
+        .game-section {
+            margin: 20px 20px; background: #fff; padding: 30px 20px;
+            border-radius: 12px; box-shadow: 0 5px 20px rgba(0,0,0,0.03);
+            text-align: center;
+        }
+        .game-title { font-size: 1rem; color: var(--text-main); margin-bottom: 15px; }
+        
+        #puzzle-container {
+            width: 270px; height: 270px; margin: 0 auto;
+            display: grid; grid-template-columns: repeat(3, 1fr);
+            gap: 2px; background: var(--accent-gold); border: 5px solid #fff;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .puzzle-piece {
+            width: 90px; height: 90px; background-size: 270px 270px;
+            cursor: pointer; transition: opacity 0.2s;
+        }
+        .puzzle-piece.selected { opacity: 0.6; outline: 2px solid var(--accent-pink); z-index: 10; }
+
+        .game-tip { font-size: 0.8rem; color: var(--text-sub); margin-top: 15px; }
+        .unlock-msg {
+            color: var(--accent-pink); font-weight: bold; margin-top: 10px;
+            display: none; animation: fadeInUp 0.5s;
+        }
+
+        /* 2.3 祝福墙 */
+        #wishes-area {
+            display: none; 
+            margin: 40px 20px; animation: fadeInUp 1s;
+        }
+        
+        .section-header {
+            text-align: center; font-size: 1.1rem; color: var(--text-main);
+            margin-bottom: 30px; position: relative;
+        }
+        .section-header::before, .section-header::after {
+            content: '✦'; margin: 0 10px; color: var(--accent-gold); font-size: 0.8rem;
+        }
+
+        .wishes-grid {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px;
+        }
+        
+        .avatar-box {
+            display: flex; flex-direction: column; align-items: center; cursor: pointer;
+        }
+        .avatar-img {
+            width: 60px; height: 60px; border-radius: 50%;
+            border: 2px solid #fff; box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            object-fit: cover; transition: transform 0.2s;
+        }
+        .avatar-box:active .avatar-img { transform: scale(0.9); }
+        .avatar-name { font-size: 0.8rem; margin-top: 8px; color: var(--text-main); }
+
+        /* ==================== 3. 弹窗样式 ==================== */
+        .modal-mask {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 2000; display: none; align-items: center; justify-content: center;
+        }
+        /* 祝福弹窗 */
+        .wish-mask { background: rgba(255,255,255,0.85); backdrop-filter: blur(5px); }
+        .wish-body {
+            background: #fff; width: 80%; max-width: 320px; padding: 30px;
+            border-radius: 20px; box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+            text-align: center; position: relative;
+            border: 1px solid rgba(0,0,0,0.05); animation: zoomIn 0.3s;
+        }
+        .modal-close {
+            position: absolute; top: 10px; right: 15px; font-size: 28px;
+            color: #ccc; cursor: pointer; line-height: 28px;
+        }
+        .modal-content-text {
+            font-size: 0.95rem; line-height: 1.8; text-align: justify;
+            color: var(--text-main); margin-top: 15px;
+        }
+        .modal-content-img {
+            width: 80px; height: 80px; border-radius: 50%; object-fit: cover;
+            margin-bottom: 10px; border: 3px solid var(--bg-color);
+        }
+
+        /* 照片查看器 */
+        .photo-mask { background: rgba(0,0,0,0.9); backdrop-filter: blur(2px); }
+        .photo-container {
+            width: 100%; height: 100%; display: flex; 
+            justify-content: center; align-items: center;
+            position: relative; animation: fadeIn 0.3s;
+        }
+        .big-photo {
+            max-width: 95%; max-height: 80vh; 
+            object-fit: contain; border: 2px solid #fff;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+        }
+        .photo-close {
+            position: absolute; top: 20px; right: 20px;
+            color: #fff; font-size: 30px; cursor: pointer;
+            background: rgba(255,255,255,0.2); width: 40px; height: 40px;
+            border-radius: 50%; text-align: center; line-height: 35px;
+        }
+
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes zoomIn { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: scale(1); } }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        footer { text-align: center; font-size: 0.7rem; color: #ccc; margin-top: 40px; }
+
+    </style>
+</head>
+<body>
+
+    <!-- 0. 音乐播放器 (隐藏的audio标签 + 可见的按钮) -->
+    <!-- 注意：images/music.mp3 需要您自己放入文件夹 -->
+    <audio id="bg-music" loop>
+        <source src="images/music.mp3" type="audio/mpeg">
+        <!-- 备用在线音乐链接 (如果本地没有文件，会播放这个) -->
+        <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg">
+    </audio>
+    <!-- 音乐图标 (SVG) -->
+    <img src="https://cdn-icons-png.flaticon.com/512/109/109197.png" class="music-btn" id="music-toggle" onclick="toggleMusic()">
+
+    <!-- 1. 开场 -->
+    <div id="opener">
+        <canvas id="fireworks"></canvas>
+        <div class="envelope-box" onclick="startShow()">
+            <div class="envelope">
+                <div class="flap"></div>
+                <div class="letter">
+                    <p>祝名扬老师生日快乐<br>🎂✨</p>
+                </div>
+            </div>
+        </div>
+        <div class="click-tip">点击开启</div>
+    </div>
+
+    <!-- 2. 主页面 -->
+    <div id="main-app">
+        <div class="container">
+            <header>
+                <div class="main-title">HAPPY BIRTHDAY · 2025</div>
+            </header>
+
+            <!-- 心形照片墙 -->
+            <div id="heart-wall-container">
+                <div class="center-text">
+                    <h2>生日快乐</h2>
+                    <span>To Mingyang</span>
+                </div>
+            </div>
+
+            <!-- 拼图 -->
+            <div class="game-section">
+                <div class="game-title">✨ 拼出照片 解锁祝福 ✨</div>
+                <div id="puzzle-container"></div>
+                <div class="game-tip" id="game-status">点击两块碎片交换位置</div>
+                <div class="unlock-msg" id="unlock-msg">解锁成功！下滑查看祝福 ↓</div>
+            </div>
+
+          <!-- 祝福墙 -->
+            <div id="wishes-area">
+                <div class="section-header">【收到生日祝福】</div>
+                <div class="wishes-grid">
+                    <!-- 同学列表 -->
+                    <div class="avatar-box" onclick="openWishModal('lily', 'images/stu1.jpg', '亲亲亲亲亲亲爱的名扬老师！生日快乐！又到了一年一度全体师门最重要的日子！千言万语说不尽对老师的祝福，新的一岁一切都会是最好的，一切也都会是老师心中所想，心中所愿！新的一年，万事胜意！！！爱你的Lily')">
+                        <img src="images/stu1.jpg" class="avatar-img">
+                        <div class="avatar-name">lily</div>
+                    </div>
+                    <div class="avatar-box" onclick="openWishModal('佳乐', 'images/stu2.jpg', 'To亲爱的提灯引路名师、学术界的常青树【名扬老师】：最最最亲爱的导师生日快乐！日日是好日，时时是好时！祝愿我们的导师科研顺风顺水，生活甜甜蜜蜜，颜值一路飙升，好运常伴左右，太阳照常升起，道路永远光明！导师大人在新的一岁里继续闪闪发光呀！💖💖💖参考文献：[1] 宋.释咸杰《偈公六十五首》[2] 美国.欧内斯特·海明威《太阳照常升起》')">
+                        <img src="images/stu2.jpg" class="avatar-img">
+                        <div class="avatar-name">家乐</div>
+                    </div>
+                    <div class="avatar-box" onclick="openWishModal('文杰', 'images/stu3.jpg', 'Happy Birthday! 全银河系最好的导：敬祝生日快乐！身体健康！一年半时光很快，回想起来有很多感动的瞬间。暑假您带我一句一句改论文，您说秦老师当时也是这样。有时我自忖做得不够好，但还是希望得到您的认可，就是这样不够自信的我，您一直不厌其烦地给予信心。有次听陶喆的蝴蝶，里面有一句“我又何德何能值得你珍惜，为何你对我有求必应”，我想到您。我很幸运，在所有对学生好的导师中，您也是最好的那一个。有些关系越相处越觉得珍贵，真诚善良的人不会被辜负，新的一年，希望师门共同进步，取得更大的成绩！')">
+                        <img src="images/stu3.jpg" class="avatar-img">
+                        <div class="avatar-name">文杰</div>
+                    </div>
+                    <div class="avatar-box" onclick="openWishModal('陈骏', 'images/stu4.jpg', '名扬老师生日快乐！！![庆祝][庆祝]过去一年感谢您的悉心指导与言传身教😊新的一年祝您烦恼少少，money多多!!!!')">
+                        <img src="images/stu4.jpg" class="avatar-img">
+                        <div class="avatar-name">陈骏</div>
+                    </div>
+                    <div class="avatar-box" onclick="openWishModal('佳蔚', 'images/stu5.jpg', '名扬老师生日快乐!!感觉遇到您是2025年最幸运的事情之一，老师给了我很多力量和勇气，希望新的一年您自在开心：）')">
+                        <img src="images/stu5.jpg" class="avatar-img">
+                        <div class="avatar-name">佳蔚</div>
+                    </div>
+                    <div class="avatar-box" onclick="openWishModal('罗金', 'images/stu6.jpg', '世界上最最最好的名扬老师!生日快乐!!!祝我们优秀美丽动人漂亮大方可爱善良温柔迷人的名扬老师新的一岁烦恼退退退，好运来来来，身体棒棒棒，事业顺顺顺，钱包鼓鼓鼓，快乐久久久!!!')">
+                        <img src="images/stu6.jpg" class="avatar-img">
+                        <div class="avatar-name">罗金</div>
+                    </div>
+                </div>
+            </div>
+
+            <footer>Design for Mingyang</footer>
+        </div>
+    </div>
+
+    <!-- 弹窗 -->
+    <div class="modal-mask wish-mask" id="wish-modal" onclick="closeWishModal()">
+        <div class="wish-body" onclick="event.stopPropagation()">
+            <div class="modal-close" onclick="closeWishModal()">×</div>
+            <img src="" id="m-img" class="modal-content-img">
+            <h3 id="m-name" style="color: var(--accent-pink)"></h3>
+            <p id="m-text" class="modal-content-text"></p>
+        </div>
+    </div>
+
+    <div class="modal-mask photo-mask" id="photo-viewer" onclick="closePhotoViewer()">
+        <div class="photo-container">
+            <div class="photo-close" onclick="closePhotoViewer()">×</div>
+            <img src="" id="big-photo-img" class="big-photo" onclick="event.stopPropagation()">
+        </div>
+    </div>
+
+    <script>
+        /* 🔴🔴🔴 请在这里填回您的本地图片链接 🔴🔴🔴 */
+        // 1. 拼图图片
+        const puzzleImgUrl = "images/puzzle.jpg"; 
+
+        // 2. 心形墙图片 (12张)
+        const heartPhotos = [
+            "images/h01.jpg",
+            "images/h02.jpg",
+            "images/h03.jpg",
+            "images/h04.jpg",
+            "images/h05.jpg",
+            "images/h06.jpg",
+            "images/h07.jpg",
+            "images/h08.jpg",
+            "images/h09.jpg",
+            "images/h10.jpg",
+            "images/h11.jpg",
+            "images/h12.jpg"
+        ];
+
+
+        // === 1. 音乐控制逻辑 ===
+        const music = document.getElementById('bg-music');
+        const musicBtn = document.getElementById('music-toggle');
+        let isPlaying = false;
+
+        function playAudio() {
+            music.play().then(() => {
+                isPlaying = true;
+                musicBtn.style.display = 'block'; // 开始播放后显示按钮
+                musicBtn.classList.remove('paused');
+            }).catch(e => {
+                console.log("Autoplay blocked, waiting for interaction");
+            });
+        }
+
+        function toggleMusic() {
+            if (isPlaying) {
+                music.pause();
+                musicBtn.classList.add('paused');
+            } else {
+                music.play();
+                musicBtn.classList.remove('paused');
+            }
+            isPlaying = !isPlaying;
+        }
+
+        // === 2. 开场逻辑 ===
+        const opener = document.getElementById('opener');
+        const mainApp = document.getElementById('main-app');
+        const canvas = document.getElementById('fireworks');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        function startShow() {
+            // 点击信封时尝试播放音乐
+            playAudio();
+
+            document.querySelector('.envelope-box').classList.add('open');
+            document.querySelector('.click-tip').style.display = 'none';
+            fireConfetti();
+            setTimeout(() => {
+                opener.style.opacity = '0';
+                mainApp.style.display = 'block';
+                renderHeartWall();
+                setTimeout(() => {
+                    opener.style.display = 'none';
+                    mainApp.style.opacity = '1';
+                }, 600);
+            }, 1200);
+        }
+
+        function fireConfetti() {
+            let particles = [];
+            const colors = ['#D3C3B0', '#DAB9BC', '#A7B6BA', '#F9F7F5'];
+            for(let i=0; i<100; i++) {
+                particles.push({
+                    x: window.innerWidth/2, y: window.innerHeight/2,
+                    vx: (Math.random()-0.5)*15, vy: (Math.random()-1)*15,
+                    color: colors[Math.floor(Math.random()*colors.length)],
+                    size: Math.random()*8+2, life: 100
+                });
+            }
+            function draw() {
+                ctx.clearRect(0,0,canvas.width,canvas.height);
+                particles.forEach((p, index) => {
+                    p.x += p.vx; p.y += p.vy; p.vy += 0.5; p.life--;
+                    ctx.fillStyle = p.color; ctx.fillRect(p.x, p.y, p.size, p.size);
+                    if(p.life <= 0) particles.splice(index, 1);
+                });
+                if(particles.length > 0) requestAnimationFrame(draw);
+            }
+            draw();
+        }
+
+        // === 3. 心形墙 ===
+        function renderHeartWall() {
+            const container = document.getElementById('heart-wall-container');
+            const w = container.offsetWidth;
+            const h = container.offsetHeight;
+            const cx = w / 2;
+            const cy = h / 2 - 20; 
+            const scale = w < 400 ? 9 : 11; 
+            const total = heartPhotos.length;
+            
+            heartPhotos.forEach((url, i) => {
+                const img = document.createElement('img');
+                img.src = url;
+                img.className = 'heart-photo';
+                const t = (i / total) * Math.PI * 2;
+                let x = 16 * Math.pow(Math.sin(t), 3);
+                let y = -(13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t));
+                
+                const left = cx + x * scale - 30;
+                const top = cy + y * scale - 30;
+                img.style.left = left + 'px';
+                img.style.top = top + 'px';
+                img.style.opacity = '0';
+                img.style.transition = 'opacity 0.5s ease ' + (i * 0.1) + 's, transform 0.3s';
+                
+                img.onclick = function() { openPhotoViewer(url); };
+                container.appendChild(img);
+                setTimeout(() => img.style.opacity = '1', 50);
+            });
+        }
+
+        // === 4. 大图查看 ===
+        const photoModal = document.getElementById('photo-viewer');
+        const bigPhoto = document.getElementById('big-photo-img');
+        function openPhotoViewer(src) {
+            bigPhoto.src = src;
+            photoModal.style.display = 'flex';
+        }
+        function closePhotoViewer() {
+            photoModal.style.display = 'none';
+        }
+
+        // === 5. 拼图 ===
+        const puzzleContainer = document.getElementById('puzzle-container');
+        let pieces = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+        let currentOrder = [];
+        let selectedIndex = -1;
+
+        function initPuzzle() {
+            currentOrder = [...pieces];
+            for(let i=0; i<10; i++) {
+                let r1 = Math.floor(Math.random()*9);
+                let r2 = Math.floor(Math.random()*9);
+                [currentOrder[r1], currentOrder[r2]] = [currentOrder[r2], currentOrder[r1]];
+            }
+            if(checkWin()) initPuzzle(); else renderPuzzle();
+        }
+
+        function renderPuzzle() {
+            puzzleContainer.innerHTML = '';
+            currentOrder.forEach((posIndex, visualIndex) => {
+                const div = document.createElement('div');
+                div.className = 'puzzle-piece';
+                if(visualIndex === selectedIndex) div.classList.add('selected');
+                const row = Math.floor(posIndex / 3);
+                const col = posIndex % 3;
+                div.style.backgroundImage = `url(${puzzleImgUrl})`;
+                div.style.backgroundPosition = `-${col * 90}px -${row * 90}px`;
+                div.onclick = () => handlePieceClick(visualIndex);
+                puzzleContainer.appendChild(div);
+            });
+        }
+
+        function handlePieceClick(index) {
+            if (document.getElementById('unlock-msg').style.display === 'block') return;
+            if (selectedIndex === -1) {
+                selectedIndex = index;
+                renderPuzzle();
+            } else {
+                [currentOrder[index], currentOrder[selectedIndex]] = [currentOrder[selectedIndex], currentOrder[index]];
+                selectedIndex = -1;
+                renderPuzzle();
+                if (checkWin()) {
+                    document.getElementById('game-status').style.display = 'none';
+                    document.getElementById('unlock-msg').style.display = 'block';
+                    setTimeout(() => {
+                        document.getElementById('wishes-area').style.display = 'block';
+                        window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+                    }, 500);
+                }
+            }
+        }
+        function checkWin() {
+            for(let i=0; i<9; i++) if(currentOrder[i] !== i) return false;
+            return true;
+        }
+        initPuzzle();
+
+        // === 6. 祝福弹窗 ===
+        const wishModal = document.getElementById('wish-modal');
+        const mImg = document.getElementById('m-img');
+        const mName = document.getElementById('m-name');
+        const mText = document.getElementById('m-text');
+
+        function openWishModal(name, img, text) {
+            mImg.src = img;
+            mName.innerText = name;
+            mText.innerText = text;
+            wishModal.style.display = 'flex';
+        }
+        function closeWishModal() {
+            wishModal.style.display = 'none';
+        }
+    </script>
+</body>
+</html>
